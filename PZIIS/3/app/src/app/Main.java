@@ -142,7 +142,6 @@ public final class Main {
         try { Thread.sleep(ms); } catch (InterruptedException ignored) { }
     }
 
-    /** Нагрузочный прогон для раздела отчёта "поведение при больших нагрузках". */
     private static void runStress(SecureStore store, int n) {
         System.out.println("STRESS: создание " + n + " записей...");
         long t0 = System.nanoTime();

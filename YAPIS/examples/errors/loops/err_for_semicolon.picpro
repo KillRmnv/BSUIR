@@ -1,0 +1,6 @@
+// ОШИБКА: заголовок for — запятая вместо первой ';' (надо 'for init; cond; step').
+func void main() {
+    for int i = 0, i < 3; i = i + 1 {
+        print("for " + i)
+    }
+}

@@ -1,14 +1,17 @@
 # Statistical Analysis and Data Processing (СОИВ) Repository
 
-This repository contains Python scripts for statistical analysis and data processing tasks, including weather classification, weather regression analysis, clustering analysis, and student habits analysis.
+This repository contains Python scripts for statistical analysis and data processing tasks, including weather classification, weather regression analysis, clustering analysis, and student habits analysis, plus a test assignment (`test_task/`): a small research on a sales dataset with a one-quarter forecast.
 
 ## Contents
 
 - `3.py` - Weather classification script
 - `4.py` - Weather clustering analysis script  
-- `1/lab1.py` - Student habits and performance analysis script
-- `2/статка/2.py` - Weather regression analysis script
+- `1/lab1.py` - Student habits and performance analysis script (dataset bundled as `1/student_habits_performance.csv`)
+- `2/статка/2.py` - Weather regression analysis script, write-up in `2/статка/report.md`
+- `test_task/` - Test assignment: sales data research, see the dedicated section below
+- `Глоссарий_СОИВ.doc` - Glossary of terms for the СОИВ course
 - Supporting PDF documents (laboratory works, methodological guides, textbook)
+- `venv/`, `.venv/` - Python 3.14.7 virtual environments (gitignored)
 
 ## Script Descriptions
 
@@ -118,6 +121,40 @@ This repository contains Python scripts for statistical analysis and data proces
 - Histograms for distribution analysis
 - Heatmaps for correlation matrices and contingency tables
 
+## test_task - Test Assignment
+
+**Task** (`test_task/TASK.md`): analyze the bundled sales file
+(`test_task/Dataset Test - Dataset.csv`, 116,342 rows, 2023-08-01 -> 2024-07-31), extract
+as much information as possible from it into a short research write-up, forecast sales one
+quarter ahead, and deliver the result as a Jupyter Notebook converted to PDF.
+
+**Scripts** (run in this order):
+
+- `test_task/eda.py` - enrichment with derived features (weekday/season/holiday flags,
+  gross and net revenue/profit), exploratory data analysis, correlation analysis
+  (Pearson, Spearman, Kendall, chi-squared, partial correlations) and mutual information.
+- `test_task/cluster.py` - clustering: KMeans, DBSCAN and hierarchical clustering with
+  internal metrics (silhouette, Davies-Bouldin, Calinski-Harabasz), external metrics
+  against the data labels (ARI, NMI), PCA, elbow/dendrogram/k-distance plots.
+- `test_task/hidden.py` - feature importance for regression (net revenue/profit) and
+  classification (returned orders) using Random Forest, HistGradientBoosting and XGBoost;
+  MDI, permutation importance and PDP/ICE; dimensionality reduction with PCA, t-SNE and UMAP.
+- `test_task/forecast.py` - daily forecast over a 92-day quarter (2024-08-01 -> 2024-10-31):
+  naive baselines, 7-day moving average, XGBoost/HistGradientBoosting gradient boosting,
+  Prophet, Holt-Winters and SARIMAX, evaluated with a rolling-origin backtest (WAPE, MAE).
+- `test_task/build_notebook.py` - assembles `test_task/research.ipynb`: markdown cells from
+  `test_task/NOTES.md` plus the code cells (raw-file parser cell and the four scripts above),
+  validated with `nbformat`.
+
+**Other files** in `test_task/`:
+
+- `NOTES.md` - research notes: data format, assumptions, observations, per-script sections
+- `FIX.md` - list of review fixes applied to the analysis
+- Generated artifacts: `research.ipynb`, `research_executed.ipynb`, `research.pdf`
+  (the deliverable), intermediate CSVs (`dataset_parsed.csv`, `dataset_enriched.csv`,
+  `monthly.csv`, `quarterly.csv`, `orders.csv`, `cluster_*.csv`, `hidden_*.csv`,
+  `forecast*.csv`), run logs, and figures written to `test_task/figs/`
+
 ## Requirements
 
 The scripts require the following Python libraries:
@@ -129,21 +166,42 @@ The scripts require the following Python libraries:
 - kagglehub
 - scipy
 
+`test_task/` additionally requires: xgboost, statsmodels, prophet, umap-learn, nbformat.
+
 ## Usage
 
-Each script can be run independently:
+Run everything from the `StatOIV/` directory with a virtual environment activated
+(Python 3.14.7). Prefer `.venv`: it has the complete dependency set (labs + `test_task`,
+including kagglehub), while `venv` has only the base lab stack:
+
 ```bash
+source .venv/bin/activate      # or: source venv/bin/activate
+
 python 3.py
 python 4.py
 python 2/статка/2.py
 python 1/lab1.py
 ```
 
-Scripts will automatically download required datasets from Kaggle (where applicable) and generate visualizations.
+`test_task` pipeline (eda.py produces `dataset_enriched.csv` used by the other scripts,
+cluster.py adds `clusters.csv` used by hidden.py):
+
+```bash
+python test_task/eda.py
+python test_task/cluster.py
+python test_task/hidden.py
+python test_task/forecast.py
+python test_task/build_notebook.py
+```
+
+Lab scripts download the weather dataset from Kaggle automatically (kagglehub) where
+applicable; `build_notebook.py` writes `test_task/research.ipynb`.
 
 ## Notes
 
 - All scripts include data preprocessing pipelines
-- Visualizations are displayed during execution
+- Lab scripts (`3.py`, `4.py`, `2/статка/2.py`, `1/lab1.py`) display plots during execution
+- `test_task` scripts are headless (matplotlib Agg backend): figures are saved to
+  `test_task/figs/`, tables to CSV files, metrics are printed to the console
 - Results are printed to console including metrics and analysis summaries
 - The weather datasets (3.py, 4.py, and 2/статка/2.py) use the same source for comparable analysis

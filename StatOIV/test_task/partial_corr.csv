@@ -1,0 +1,11 @@
+x,y,controls,r,r_partial,p_partial,pair
+price,revenue,count,0.7948307079378136,0.8910884866483504,0.0,"price (Цена за единицу) → revenue (Выручка: вал)
+(контроль: count (Кол-во))"
+price,profit,count,0.3684042218844817,0.36515838986726623,0.0,"price (Цена за единицу) → profit (Прибыль: вал)
+(контроль: count (Кол-во))"
+profit_per_item,profit,count+price,0.9707907223806325,0.9793350511171248,0.0,"profit_per_item (Прибыль на единицу) → profit (Прибыль: вал)
+(контроль: count (Кол-во) + price (Цена))"
+price,revenue_net,count+is_returned,0.7045537213524812,0.8475452880237442,0.0,"price (Цена за единицу) → revenue_net (Выручка: нетто)
+(контроль: count (Кол-во) + is_returned (Возврат))"
+count,revenue,price,0.5044562449719614,0.7635598929161326,0.0,"count (Количество) → revenue (Выручка: вал)
+(контроль: price (Цена))"

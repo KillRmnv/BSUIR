@@ -1,0 +1,10 @@
+// ОШИБКА SEM010: присваивание внешней переменной из лямбды (захват на чтение).
+func void main() {
+    image src = load("a.jpg")
+    int total = 0
+    image m = src.map((color p) -> {
+        total = 1
+        return p
+    })
+    print(total)
+}

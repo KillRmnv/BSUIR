@@ -1,0 +1,12 @@
+// ОШИБКА SEM008: тип case (string) не совпадает с типом switch (int).
+func void main() {
+    int total = 2
+    switch total {
+        case "two": {
+            print("str")
+        }
+        default: {
+            print("other")
+        }
+    }
+}

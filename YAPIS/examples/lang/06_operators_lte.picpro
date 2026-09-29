@@ -1,0 +1,10 @@
+// ОШИБКА:>= и <= используются в ветвлении
+func void main() {
+    int x = 10
+    if x >= 5 {
+        print("big")
+    }
+    if x <= 3 {
+        print("small")
+    }
+}

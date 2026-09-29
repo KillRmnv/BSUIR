@@ -14,6 +14,7 @@ This repository contains educational materials, lab works, and course projects f
 - Structure of standard class library
 - Functional programming style
 - Multitasking programming
+- Automata-based programming (`10. Автоматное программирование.pdf`)
 
 ### Laboratory Works
 
@@ -39,13 +40,13 @@ Object-oriented simulation of airport operations.
 #### Lab 4: Graph Implementation in C++
 Generic graph implementation with iterator patterns.
 - Graph class with adjacency list representation
-- VertexIterator and EdgeIncedentIterator for traversal
-- GraphTest.cpp for verification
+- VertexIterator, EdgeIterator and EdgeIncedentIterator for traversal
+- GraphTest.cpp (GoogleTest) for verification
 
 
 #### PPOIS 1: Law Registry System (Java)
 State machine-based application for managing legal cases and investigations.
-- Built with Maven
+- Built with Maven (report: `PPOIS1/report.md`)
 - Uses JSON for data persistence
 - Implements state machine pattern for different departments:
   - Control Centre
@@ -58,7 +59,7 @@ State machine-based application for managing legal cases and investigations.
 
 #### PPOIS 2: Customer Processing System (JavaFX)
 Desktop application for customer data management.
-- Built with JavaFX for GUI
+- Built with JavaFX for GUI (report: `PPOIS2/Report.md`, with screenshots)
 - Supports multiple data sources: SQLite, XML
 - MVC architecture with controllers for:
   - Adding customers
@@ -78,25 +79,40 @@ Desktop application for customer data management.
 
 ## Building and Running
 
-### C++ Labs
-Each lab can be compiled with a modern C++ compiler:
+### C++ Labs (Labs 1-4)
+There is no build system; each lab is a multi-file project. The test
+binaries use GoogleTest (system package `gtest`), Lab 2 also needs the
+header-only `nlohmann/json` library. Verified commands (run from `PPOIS/`):
+
 ```bash
-g++ -std=c++17 -o labX_source labX_source.cpp -lnlohmann_json  # For Lab 2
+# Lab 1
+g++ -std=c++17 -o lab1 lab1/*.cpp -lgtest
+
+# Lab 2 (cpp/ — sources, src/ — headers, test/ — GoogleTest suite)
+cd lab2 && g++ -std=c++17 -o lab2 cpp/*.cpp test/main.cpp -lgtest && cd ..
+
+# Lab 3
+cd lab3 && g++ -std=c++17 -o lab3 src/*.cpp test/mainTest.cpp -lgtest && cd ..
+
+# Lab 4
+g++ -std=c++17 -o lab4 lab4/VertexIterator.cpp lab4/EdgeIterator.cpp \
+    lab4/EdgeIncedentIterator.cpp lab4/GraphTest.cpp -lgtest
 ```
 
 ### Java Projects
 #### PPOIS 1
 ```bash
 cd PPOIS1
-mvn clean package
-java -jar target/ppois1.jar
+mvn clean package        # produces target/PPOIS1-1.0-SNAPSHOT.jar (not executable)
+mvn exec:java -Dexec.mainClass=by.romanov.ppois.Main
+# or run by.romanov.ppois.Main from the IDE
 ```
 
 #### PPOIS 2
 ```bash
 cd PPOIS2
 mvn clean package
-java -jar target/ppois2.jar
+mvn javafx:run           # main class: ppois.romanov.Main
 ```
 
 ## Learning Objectives Demonstrated

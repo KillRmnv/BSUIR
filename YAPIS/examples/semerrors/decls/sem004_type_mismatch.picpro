@@ -1,0 +1,6 @@
+// ОШИБКИ SEM004: несовпадение типов без неявного приведения.
+func void main() {
+    image src = load("a.jpg")
+    int x = src
+    src = 10
+}

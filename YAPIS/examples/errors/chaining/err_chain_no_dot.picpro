@@ -1,0 +1,5 @@
+// ОШИБКА: пропущенная точка — продолжение цепочки только '.метод(...)'.
+func void main() {
+    image src = load("a.jpg")
+    src -> (isRed()) .invert() blur(2) ::save("out.jpg")
+}

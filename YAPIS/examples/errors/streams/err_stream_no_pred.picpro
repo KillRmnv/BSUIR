@@ -1,0 +1,5 @@
+// ОШИБКА: после '->' нужен предикат '(...)' — сразу цепочка нельзя.
+func void main() {
+    image src = load("a.jpg")
+    src -> .invert() ::save("out.jpg")
+}

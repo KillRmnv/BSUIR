@@ -1,0 +1,4 @@
+// ОШИБКА SEM002: нет точки входа func void main().
+func int helper(int x) {
+    return x
+}

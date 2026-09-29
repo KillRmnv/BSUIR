@@ -1,0 +1,5 @@
+// ОШИБКА SEM010: break вне цикла.
+func void main() {
+    print("start")
+    break
+}

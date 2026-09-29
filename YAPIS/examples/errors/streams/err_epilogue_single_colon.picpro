@@ -1,0 +1,5 @@
+// ОШИБКА: эпилог с одним ':' — нужен '::' (' :' начинает ветку : else / : (pred)).
+func void main() {
+    image src = load("a.jpg")
+    src -> (isRed()) .invert() :save("out.jpg")
+}

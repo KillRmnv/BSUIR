@@ -1,0 +1,10 @@
+// ОШИБКИ SEM008: условия if/while — не bool.
+func void main() {
+    int x = 5
+    if x {
+        print("hi")
+    }
+    while 1 {
+        print("loop")
+    }
+}

@@ -1,0 +1,6 @@
+// ОШИБКА SEM009: контекстная переменная R в эпилоге :: (нет текущего пикселя).
+func void main() {
+    image src = load("a.jpg")
+    src -> (isBright()) .invert()
+       ::print("done " + R)
+}

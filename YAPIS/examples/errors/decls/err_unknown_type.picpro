@@ -1,0 +1,5 @@
+// ОШИБКА: неизвестное имя типа — в языке только int/float/bool/string/image/pixel/color.
+func void main() {
+    strnig title = "hi"
+    print(title)
+}

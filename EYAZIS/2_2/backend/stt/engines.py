@@ -3,7 +3,7 @@ import io
 import os
 import threading
 import wave
-
+import json
 import numpy as np
 
 from services.errors import ServiceError
@@ -120,7 +120,7 @@ def recognize_pcm(lang: str, pcm: bytes, sample_rate: int = SAMPLE_RATE,
     words: optional vocabulary restriction (JSON list) — dramatically
     improves accuracy for short command words (help/aide/…).
     """
-    import json
+  
     model = _get_model(lang)
     with _model_lock:
         if words:

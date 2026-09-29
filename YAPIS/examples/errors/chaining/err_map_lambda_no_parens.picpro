@@ -1,0 +1,7 @@
+// ОШИБКА: параметры лямбды только в скобках — нужен '.map((color p) -> { ... })'.
+func void main() {
+    image src = load("a.jpg")
+    image m = src.map(color p -> {
+        return p
+    })
+}

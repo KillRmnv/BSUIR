@@ -1,0 +1,11 @@
+// ОШИБКА SEM011: не все пути возвращают значение (ветка без else + хвост без return).
+func int pos(int x) {
+    if x > 0 {
+        return x
+    }
+    print("neg")
+}
+
+func void main() {
+    print(pos(5))
+}

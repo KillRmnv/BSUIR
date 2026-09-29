@@ -1,0 +1,7 @@
+[2026-09-22T15:34:18.709374391+03:00[Europe/Minsk]] [INFO] Started opening dump /home/kirillrmnv/University/BSUIR/PZIIS/3/app/dumps/after_create.hprof at 2026-09-22T15:34:18.698520036+03:00[Europe/Minsk]
+[2026-09-22T15:34:18.955553015+03:00[Europe/Minsk]] [INFO] Detected compressed references, because with uncompressed 64-bit references the array at 0x710a80138 would overlap the array at 0x710a7fff8
+[2026-09-22T15:34:18.983692851+03:00[Europe/Minsk]] [INFO] Wrote threads call stacks to /home/kirillrmnv/University/BSUIR/PZIIS/3/app/dumps/after_create.threads
+[2026-09-22T15:34:19.008960537+03:00[Europe/Minsk]] [INFO] Heap /home/kirillrmnv/University/BSUIR/PZIIS/3/app/dumps/after_create.hprof contains 53 161 objects
+[2026-09-22T15:34:19.393972006+03:00[Europe/Minsk]] [INFO] The keep unreachable objects condition is set to false. This may come either from the preference or dump condition requirements.
+[2026-09-22T15:34:19.410004431+03:00[Europe/Minsk]] [INFO] Removed 1 311 unreachable objects using 38 800 bytes
+[2026-09-22T15:34:20.083859322+03:00[Europe/Minsk]] [INFO] Finished opening dump in 1,38 seconds (1.382957043s) at 2026-09-22T15:34:20.081477079+03:00[Europe/Minsk]

@@ -1,0 +1,7 @@
+// ОШИБКА: until без условия — нужен 'until <выражение> { ... }'.
+func void main() {
+    int n = 3
+    until {
+        n = n - 1
+    }
+}

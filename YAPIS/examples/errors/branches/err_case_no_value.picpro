@@ -1,0 +1,10 @@
+// ОШИБКА: case без значения — нужен 'case <выражение>:'.
+func void main() {
+    int total = 2
+    switch total {
+        case :
+            print("empty")
+        default:
+            print("other")
+    }
+}

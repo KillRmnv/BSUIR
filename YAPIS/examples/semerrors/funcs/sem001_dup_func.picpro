@@ -1,0 +1,12 @@
+// ОШИБКА SEM001: повторное объявление подпрограммы (перегрузка отсутствует).
+func int twice(int x) {
+    return x * 2
+}
+
+func int twice(int x) {
+    return x + x
+}
+
+func void main() {
+    print(twice(21))
+}

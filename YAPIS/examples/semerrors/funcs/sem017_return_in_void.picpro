@@ -1,0 +1,5 @@
+// ОШИБКА SEM004: return со значением в void-функции.
+func void main() {
+    print("start")
+    return 1
+}

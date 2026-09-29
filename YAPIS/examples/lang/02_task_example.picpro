@@ -1,0 +1,62 @@
+// 02_task: предпечатная подготовка обложек для типографии
+// Задача: привести фото к печатному формату — унифицировать размер, выровнять тон
+// (тёплая подложка), наложить полупрозрачный водяной знак и снять виньетку.
+
+// Глобальная string-константа: префикс выходных файлов
+string appName = "print_prepress"
+
+// Пользовательская func: тёплый оттенок пикселя (усиление красного, приглушение синего)
+// Параметры — по значению, возврат через return; имена func уникальны
+func color warmTone(color c, float k) {
+    return c * k + 10
+}
+
+func void main() {
+    image src = load("cover_photo.jpg")  // исходное фото для обложки
+    image logo = load("publisher_mark.png")  // водяной знак издательства
+    int w = width(src)             // width() — ширина image
+    int h = height(src)            // height() — высота image
+    float k = 1.1
+    string order = read()          // ввод номера заказа для имён файлов
+
+    print("Prepress " + order + " " + w + "x" + h + " (" + appName + ")")
+
+    // Нормировка под печатный формат: методы chainable (каждый возвращает новый image)
+    // resize(w,h) — точный размер полосы; rotate(угол) — выровнять горизонт;
+    // crop(x,y,w,h) — кадрировать под bleed-поля; grayscale() здесь НЕ применяем (печать цветная)
+    image pre = src.resize(2480, 3508).rotate(0.5).crop(60, 60, 2360, 3388)
+    image soft = pre.blur(1)   // blur(radius) — лёгкий Box Blur против шума матрицы
+    image neg = soft.invert()  // invert() — негатив для контрольного просмотра (255 - канал)
+
+    // Тонокоррекция арифметикой image (результат — новый image, операнды не меняются):
+    image tinted = src * {R: 255, G: 240, B: 220}  // image * color — тёплая подложка
+    image warm = color(255, 240, 220) * src  // явный конструктор color(R,G,B) слева — та же семантика
+    image lifted = soft + 15    // скаляр = серый color: поднять тени (+15, clamp 0..255)
+    image diff = pre - soft     // image - image: карта резкости для отчёта (размеры совпадают)
+
+    // Тёплый тон без циклов: map(func) применяет лямбду (color p) -> { ... } к каждому пикселю
+    image mapped = neg.map((color p) -> {
+        return warmTone(p, k)
+    })
+
+    // Поток-конвейер -> : безусловная ветка () — для всех пикселей, без классификации
+    // .brightness(k) — выравнивание плотности (k>1 светлее); :: — эпилог: виньетка + сохранение
+    src -> () .brightness(k)
+       ::vignette().save("pressed_" + order + ".jpg")
+
+    // Поток-конвейер -> : наложение водяного знака поверх всего кадра
+    // .blend(other, лямбда) смешивает пиксель основы и пиксель logo с теми же (x,y);
+    // лямбда (color s, color o) задаёт формулу вручную: 90% фото + 10% знака
+    src -> () .blend(logo, (color s, color o) -> {
+        return (s * 0.9) + (o * 0.1)
+    }) ::save("stamped_" + order + ".jpg")
+
+    // Поток-конвейер -> : вычитание для контроля резкости (сравнение полосы с размытой копией)
+    // .subtract(other, лямбда): (color a, color b) -> { return ... } — разностная карта
+    src -> () .subtract(soft, (color a, color b) -> { return a - b })
+           ::save("sharp_" + order + ".jpg")
+
+    save(mapped, "out_" + order + ".jpg")    // save(image, path) — свободная форма
+    save(tinted, "warm_" + order + ".jpg")
+    print("Done order=" + order)
+}

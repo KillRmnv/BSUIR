@@ -1,0 +1,5 @@
+// ОШИБКА: висячий эпилог — после '::' нет цепочки (.save/...).
+func void main() {
+    image src = load("photo.jpg")
+    src -> (isRed()) .invert() ::
+}

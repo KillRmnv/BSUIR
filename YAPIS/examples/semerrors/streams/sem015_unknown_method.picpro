@@ -1,0 +1,5 @@
+// ОШИБКА SEM005: неизвестный метод '.foo' в цепочке потока.
+func void main() {
+    image src = load("a.jpg")
+    src -> () .foo() ::save("o.jpg")
+}

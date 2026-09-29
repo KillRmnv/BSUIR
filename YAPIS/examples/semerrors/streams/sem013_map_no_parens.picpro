@@ -1,0 +1,6 @@
+// ОШИБКА SEM005: '.map' без скобок вызова — нужна лямбда '.map((color p) -> { ... })'.
+func void main() {
+    image src = load("a.jpg")
+    image m = src.map
+    print(m)
+}

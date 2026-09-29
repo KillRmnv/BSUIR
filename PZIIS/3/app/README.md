@@ -1,21 +1,25 @@
-# Лаб. №3.1 — учётные записи в RAM (хеш + шифр)
+# Lab 3.1 — Account records in RAM (hash + cipher)
 
-Консольное приложение на чистом JDK (без зависимостей).
-`username`/`note` — открытые; `password` — только соль+хеш (PBKDF2WithHmacSHA256);
-номер карты — только шифротекст (AES/GCM). Plaintext секретов не хранится,
-`char[]` затираются через `Arrays.fill` в `finally`.
+Pure-JDK console application (no dependencies).
+`username`/`note` are stored in the clear; `password` is stored only as
+salt + hash (PBKDF2WithHmacSHA256); the card number is stored only as
+ciphertext (AES/GCM). Secret plaintext is never persisted, and `char[]`
+buffers are wiped with `Arrays.fill` in a `finally` block.
 
-## Сборка и запуск (Arch и Void одинаково)
+## Build and run (Arch and Void alike)
 
-Требуется только JDK 17+ (проверено на 21):
+Only a JDK 17+ is required (tested on 21):
 
 ```bash
 chmod +x run.sh
-./run.sh              # интерактивное меню
-./run.sh --build-only # только компиляция
-./run.sh --demo       # 3 демо-записи + ожидание (для снятия дампов)
-./run.sh --stress 10000  # нагрузка для раздела отчёта
+./run.sh              # interactive menu
+./run.sh --build-only # compile only
+./run.sh --demo       # 3 demo records; takes all 3 heap dumps itself and exits
+./run.sh --stress 10000
 ```
+
+Sources are compiled to `./out` (gitignored); `run.sh` uses
+`javac -encoding UTF-8`.
 
 Void Linux (QEMU VM):
 
@@ -25,39 +29,48 @@ sudo xbps-install openjdk21
 ./run.sh
 ```
 
-## Три дампа для отчёта (п.4 задания)
+## Three dumps for the report (task item 4)
 
-Терминал 1 — приложение:
+Option A — demo mode (the application takes the dumps itself):
 
 ```bash
 ./run.sh --demo
-# запомнить pid из строки DEMO READY
+# output: "=== DEMO MODE (pid=NN) ===", then
+# "Снимаю дамп dumps/after_create.hprof ..." (and after_update / after_delete),
+# finally "=== DEMO DONE ===" — the process exits.
+# Ready-made files: dumps/after_create.hprof, dumps/after_update.hprof,
+# dumps/after_delete.hprof
 ```
 
-Терминал 2 — дампы:
+Option B — manual dumps, only in interactive mode (the process stays alive
+while the menu is open):
 
 ```bash
-jcmd <pid> GC.heap_dump dumps/after_create.hprof
-# (в меню/новых запусках: обновить запись → дамп update, удалить → дамп delete)
-jcmd <pid> GC.heap_dump dumps/after_update.hprof
-jcmd <pid> GC.heap_dump dumps/after_delete.hprof
-jmap -histo <pid> | head -30   # гистограмма классов для отчёта
-jstat -gc <pid> 1000           # GC-метрики
+./run.sh            # terminal 1, note the PID from "PID процесса: ..."
+jcmd <pid> GC.heap_dump dumps/interactive.hprof   # terminal 2
+jmap -histo <pid> | head -30   # class histogram for the report
+jstat -gc <pid> 1000           # GC metrics
 ```
 
-Анализ (на хосте, не в headless-VM): Eclipse MAT / VisualVM —
-искать `app.UserRecord`, проверять отсутствие plaintext паролей/карт
-(поиск строк `S3cret`, `4111`), наличие только хешей/шифротекста.
+Note: `*.hprof` is listed in `.gitignore`, so a fresh clone has no ready-made
+dumps — regenerate them with `./run.sh --demo`. The `dumps/` directory also
+holds Eclipse MAT index artifacts (`*.index`, `*.threads`).
 
-Готовые дампы сценария create/update/delete лежат в `dumps/`
-(`after_create.hprof`, `after_update.hprof`, `after_delete.hprof`).
-Полный отчёт с измеренными цифрами — в [REPORT.md](REPORT.md).
+Analysis (on the host, not in a headless VM): Eclipse MAT / VisualVM —
+search for `app.UserRecord`, verify the absence of plaintext passwords/cards
+(search for strings `S3cret`, `4111`), and confirm that only hashes/ciphertext
+are present.
 
-## Что писать в отчёте
+## What to put in the report
 
-1. Постановка задачи. 2. Описание приложения (модель, меню).
-3. Анализ защищённости кода: `char[]`+wipe, PBKDF2 с солью 210k итераций,
-AES/GCM (не ECB), ключ через `KeyGenerator`+`SecureRandom`, валидация ввода,
-constant-time сравнение, затирание при update/delete, отсутствие секретов
-в логах/`toString`/исключениях. 4. Память/CPU (`jstat`, `MemoryMXBean`, stress).
-5. Анализ трёх дампов (таблица: что искали → что нашли).
+1. Problem statement. 2. Application description (model, menu).
+3. Code security analysis: `char[]` + wipe, salted PBKDF2 with 210k
+   iterations, AES/GCM (not ECB), key via `KeyGenerator` + `SecureRandom`,
+   input validation, constant-time comparison, wiping on update/delete, no
+   secrets in logs/`toString`/exceptions. 4. Memory/CPU (`jstat`,
+   `MemoryMXBean`, stress mode). 5. Analysis of the three dumps (table:
+   what was searched → what was found).
+
+See also the sibling task notes: [`../3.1.md`](../3.1.md) (code security
+analysis), [`../3.2.md`](../3.2.md) (assessment methodology) and
+[`../queries.md`](../queries.md) (jcmd / IDEA memory-view snippets).

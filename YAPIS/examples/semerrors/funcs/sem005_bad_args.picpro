@@ -1,0 +1,9 @@
+// ОШИБКИ SEM005: неверное число аргументов + неизвестная функция.
+func int add(int a, int b) {
+    return a + b
+}
+
+func void main() {
+    print(add(1))
+    print(nosuch(1))
+}

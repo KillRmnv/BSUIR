@@ -1,0 +1,5 @@
+// ОШИБКА SEM004: источник потока '->' — только image, здесь int.
+func void main() {
+    int x = 5
+    x -> () .invert() ::save("o.jpg")
+}

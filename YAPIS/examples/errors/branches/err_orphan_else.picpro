@@ -1,0 +1,8 @@
+// ОШИБКА: висячий else — 'else' бывает только сразу после блока if.
+func void main() {
+    int x = 5
+    print(x)
+    else {
+        print("neg")
+    }
+}

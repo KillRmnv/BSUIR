@@ -1,0 +1,5 @@
+// ОШИБКА: предикат потока без скобок — '->' требует '(предикат)'.
+func void main() {
+    image src = load("photo.jpg")
+    src -> isRed() .invert() ::save("out.jpg")
+}

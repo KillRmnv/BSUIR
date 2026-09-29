@@ -1,6 +1,13 @@
+// 01_types: базовые типы, переменные, операции, управляющие конструкции
+// Точка с запятой не ставится; тип указывается явно: <тип> <имя> = <выражение>
+
+// Глобальная переменная (вне подпрограмм) типа string
 string appName = "PicPro types demo"
 
+// Подпрограмма func: все func объявляются до main, параметры — по значению
+// Принимает два int, возвращает int
 func int maxOf(int a, int b) {
+    // if-else без скобок вокруг условия, тело в { }
     if a > b {
         return a
     } else {
@@ -8,61 +15,73 @@ func int maxOf(int a, int b) {
     }
 }
 
+// Принимает color, возвращает float; доступ к каналам через точку: c.R, c.G, c.B
 func float brightnessOf(color c) {
     return (c.R + c.G + c.B) / 3
 }
 
 func void main() {
-    int w = 800
-    float k = 1.5
-    bool flag = true
-    string initial = "A"
-    string title = read()
+    int w = 800              // тип int
+    float k = 1.5            // тип float
+    bool flag = true         // тип bool
+    string initial = "A"     // тип string
+    string title = read()    // read() — ввод строки/числа из stdin
+    // + для string — конкатенация, int автоматически приводится к string
     string label = "img_" + initial + "_" + title + "_" + w
-    image src = load("photo.jpg")
-    pixel p = {x: 10, y: 20}
-    color white = 255
-    color bg = (10, 20, 30)
-    color fg = {R: 255, G: 0, B: 0}
+    image src = load("photo.jpg")  // load() — загрузка файла в image
+    pixel p = {x: 10, y: 20}       // pixel — координаты {x, y}
+    color white = 255              // литерал color: int = серый (неявное int -> color)
+    color bg = (10, 20, 30)        // литерал color: кортеж (R, G, B)
+    color fg = {R: 255, G: 0, B: 0}  // литерал color: структура {R, G, B}
 
-    print("Start " + label + " (" + appName + ")")
+    print("Start " + label + " (" + appName + ")")  // print() — вывод в консоль
 
-    color sample = src[p.x, p.y]
-    float bright = brightnessOf(sample)
-    float root = sqrt((bright * bright) + (w * w))
+    color sample = src[p.x, p.y]  // индексация img[x, y] возвращает color; доступ к полям pixel: p.x, p.y
+    float bright = brightnessOf(sample)  // вызов пользовательской func
+    float root = sqrt((bright * bright) + (w * w))  // sqrt() — квадратный корень; скобки задают порядок
+    // Арифметика color: поканальные +, -, *, /; * на float — яркость; % 256 — остаток
     color mix = ((sample * k) + white - 5) / 2 % 256
     int total = (w * 2) % 1000
     int rest = total - w
+    // Логика: &&, ||, !; сравнения: >, <, ==, !=
     bool ready = (w > 0) && (bright < 300) || !(total != 0) && flag
-
+    // == / != работают для любых встроенных типов, включая image
+    if src==load("logo.png"){
+        print("equal")
+    }
     if ready {
         print("ready")
     } else {
         print("not ready")
     }
 
+    // switch-case без проваливания (fallthrough); default — аналог else
     switch total {
     case 0: { print("пусто") }
     case 600: { print("стандарт") }
     default: { print("total=" + total) }
     }
 
+    // for с инициализацией, условием и шагом: for <init>; <cond>; <step>
     for int i = 0; i < 3; i = i + 1 {
         print("for " + i)
     }
 
+    // while — цикл с предусловием
     int j = 0
     while j < 2 {
         print("while " + j)
         j = j + 1
     }
 
+    // until — цикл с постусловием (выполняется, пока условие ложно)
     int n = 0
     until n == 2 {
         print("until " + n)
         n = n + 1
     }
 
+    // break — выход из цикла; continue — переход к следующей итерации
     for int q = 0; q < 5; q = q + 1 {
         if q == 1 {
             continue

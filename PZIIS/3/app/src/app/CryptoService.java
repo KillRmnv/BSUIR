@@ -17,7 +17,7 @@ import javax.crypto.spec.PBEKeySpec;
  * Криптографический сервис: хеширование паролей (PBKDF2) и
  * шифрование обратимых конфиденциальных данных (AES/GCM).
  *
- * Только JDK (JCA), без внешних зависимостей — для переносимости Arch → Void.
+ * Только JDK (JCA)
  */
 public final class CryptoService {
 

@@ -1,0 +1,4 @@
+// ОШИБКА: незакрытый блок — у func void main() нет закрывающей '}'.
+func void main() {
+    image src = load("photo.jpg")
+    print("hello")

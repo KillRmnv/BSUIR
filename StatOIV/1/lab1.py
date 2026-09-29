@@ -3,7 +3,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 from scipy.stats import pearsonr
-
+import os
 pd.set_option("display.max_columns", None)
 pd.set_option("display.max_rows", None)
 
@@ -42,7 +42,8 @@ def find_correlation(df, column_x, column_y):
     print(f"Коэффициент корреляции для {column_x} к {column_y}: {corr_coef}\np-value: {p_value}")
             
 if __name__=="__main__":
-    df = pd.read_csv('student_habits_performance.csv')
+    dir_path = os.path.dirname(os.path.realpath(__file__))
+    df = pd.read_csv(dir_path+'/student_habits_performance.csv')
     print((df[df['gender']=='Other']))
         
     

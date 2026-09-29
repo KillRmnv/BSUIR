@@ -1,3 +1,10 @@
+// 03_stream: потоковый оператор -> — ключевая конструкция языка
+// Форма: <image> -> (<предикат>) .модификатор()... .терминал()
+// Поток = switch по пикселям: для каждого пикселя выполняются ветки с истинным предикатом.
+// Все чтения — из snapshot оригинала, записи — в новый буфер (артефактов "наплыва" нет).
+
+// Пользовательский предикат для потока: принимает color, возвращает bool
+// В потоке вызывается как isWarm(color(R, G, B)) — контекстные R,G,B собираются в color
 func bool isWarm(color c) {
     return c.R > 150 && c.G > 100 && c.G < 200
 }
@@ -6,31 +13,46 @@ func void main() {
     image src = load("portrait.jpg")
     image logo = load("watermark.png")
 
+    // Терминал .count() — поток как выражение типа int (число совпавших пикселей)
     int warm = src -> (isWarm(color(R, G, B))) .count()
     print("Тёплых пикселей: " + warm)
 
+    // Мульти-ветвление: : <след. ветка>, : else — пиксели без совпадений, :: — эпилог один раз в конце
+    // Отладочный .print() в цепочке: печатает (видны x, y, R, G, B) и пробрасывает пиксель дальше
+    // .brightness(k) — масштаб яркости: k<1 темнее, k>1 светлее
     src -> (isWarm(color(R, G, B))) .print("warm at " + x + "," + y) .brightness(1.3)
        : else .brightness(0.7)
-       ::save("s1_warm.jpg")
+       ::save("s1_warm.jpg")  // эпилог ::save — сохранить итог после всех веток
 
+    // Цепочка модификаторов в одной ветке + эпилог-сокращение ::save без скобочной цепочки
+    // .blur(2) — размытие (snapshot: читает оригинал), .invert() — негатив
     src -> (isRed()) .invert() .blur(2) .brightness(1.2)
        ::save("chain_reds.jpg")
 
+    // Две ветки с разными цепочками: яркие — инверсия + виньетка, остальные — ч/б + блюр + затемнение
+    // .vignette() — затемнение краёв; .grayscale() — обесцвечивание по средней яркости
     src -> (isBright()) .invert() .vignette()
        : else .grayscale() .blur(5) .brightness(0.8)
        ::save("chain_full.jpg")
 
+    // Отрицание предиката ! : всё, кроме тёплых, — размыть (селективный blur без ветки .pass())
     src -> (!(isWarm(color(R, G, B)))) .blur(3)
        ::save("s2_blur.jpg")
 
+    // Селективный Собель: .sobel() — карта краёв (магнитуда Gx/Gy -> серый), только для НЕ ярких
     src -> (!(isBright())) .sobel()
        ::save("s3_edges.jpg")
 
+    // Цветовое кодирование: тёмные -> синий, светлые -> красный, остальные (else) -> зелёный
+    // .color(...) — полная замена пикселя: формы (серый) / (R,G,B) / ({R,G,B})
     src -> (isDark()) .color(0, 0, 255)
        : (isBright()) .color(255, 0, 0)
        : else .color(0, 255, 0)
        ::save("s4_coded.jpg")
 
+    // Мульти-изображения: .blend(other, лямбда) смешивает пиксель src и пиксель logo с теми же (x,y)
+    // Лямбда blend/subtract: (color s, color o) -> { return ... } — формула задаётся вручную
+    // ::vignette() — эпилог-модификатор ко всему буферу, затем .save()
     src -> (isBright()) .blend(logo, (color s, color o) -> {
         return (s * 0.85) + (o * 0.15)
     })
@@ -38,6 +60,8 @@ func void main() {
        ::vignette()
          .save("s5_final.jpg")
 
+    // .break() в ветке — прервать весь обход (поиск первого контура); эпилог ::print сработает,
+    // только если break ни разу не сработал; в эпилоге x,y,R,G,B недоступны
     src -> (isContour()) .print("Contour at") .break()
        ::print("No contours")
 }

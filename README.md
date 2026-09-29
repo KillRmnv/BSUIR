@@ -1,95 +1,111 @@
 # BSUIR Academic Projects Repository
 
-This repository contains academic projects and laboratory works from various courses at BSUIR (Belarusian State University of Informatics and Radioelectronics). Each directory represents a different subject or course, with detailed README files explaining the specific implementations.
+This repository contains academic projects and laboratory works from various
+courses at BSUIR (Belarusian State University of Informatics and
+Radioelectronics). Each top-level directory corresponds to a subject or
+course; run instructions live in the README of each project.
 
 ## Directory Structure
 
-- **AIPOS** - Hardware and Software of Networks
-  - Learning materials for network subjects and proxy server implementation in Python with GET request caching
+- **AIPOS** — Hardware and Software of Networks
+  - Lab manuals and lectures (`материалы/`), plus a lab-5 caching HTTP proxy
+    in Python (`5 лаба/server.py`, GET cache TTL 60 s)
 
-- **AOIS** - Hardware Support of Intelligent Systems
-  - Laboratory works for low-level implementation of computer systems
-  - Contains 7 independent Maven projects (AOIS1 through AOIS7) covering:
-    - Number representation and binary arithmetic
-    - Logical expression analysis and normalization
-    - Logical function minimization (calculation, tabular, and Karnaugh map methods)
-    - Tetrad converter and logical circuit synthesis
-    - Digital vending machine (finite state machine)
-    - Hash table modeling with collision resolution
-    - Associative processor and memory systems
+- **AOIS** — Hardware Support of Intelligent Systems
+  - Currently an empty, uninitialized git submodule pointer (no `.gitmodules`);
+    no files are present in this checkout
 
-- **EYAZIS** - Word Collocation Dictionary
-  - Application for processing English texts and creating a dictionary of word collocations with GUI
-  - Features: text loading, linguistic processing, collocation extraction, dictionary management, synthesis, testing, import/export
-  - Built with Python 3.10+, PyQt6, spaCy, SQLAlchemy
+- **EYAZIS** — English Language Processing
+  - `1/` — word collocation dictionary desktop app (Python 3.10+, PyQt6,
+    spaCy, SQLAlchemy)
+  - `2_2/` — Dockerized Flask + PostgreSQL (pgvector) + MinIO information
+    retrieval system: TF-IDF search, EN/FR language identification,
+    translation, summarization, TTS/STT
+  - `Лабораторные работы-20260203/` — course assignment PDFs (labs 1–6)
 
+- **LOIS** — Logical Foundations of Intelligent Systems
+  - Fuzzy-logic inference labs in Python (`5_1/`, `5_2/`), SWI-Prolog puzzle
+    lab (`LOIS2V2.pl`), Java/Maven lab (`6_1/mrzvis`), NumPy matrix lab
+    (`6_2/`), reports as ODT
 
-- **MOIS** - Mathematical Foundations of Intelligent Systems
-  - Source files for formalization of Semantic code concepts (ScS and ScG) as part of OSTIS technology
+- **MOIS** — Mathematical Foundations of Intelligent Systems
+  - OSTIS semantic-code formalization files: SC-code (`*.scs`) and graphical
+    GWF networks (`*.gwf`), plus lecture slides
 
-- **OIIS** - Fundamentals of Image and Signal Processing
-  - Laboratory works covering:
-    - Fast Fourier Transform implementation and visualization
-    - Image filtering using PIL/Pillow
-    - Brightness adjustment with OpenCV
-    - Image segmentation (edge-based and region-based methods)
-    - Stereo image processing
-    - Additional materials on red-black trees and mapping
+- **OIIS** — Fundamentals of Image and Signal Processing
+  - Six Python labs: recursive FFT, PIL filtering, OpenCV brightness
+    adjustment, image segmentation, stereo anaglyph, OpenCV template
+    matching on a map
 
-- **OS** - Operating Systems Laboratory Works
-  - Five laboratory works covering:
-    - File search and filtering (bash script)
-    - Process management (C++ with fork/exec)
-    - Multithreading and synchronization (producer-consumer with semaphores)
-    - Custom memory manager implementation
-    - File system simulation with FAT concepts
+- **OS** — Operating Systems Laboratory Works
+  - Five labs: file search in bash, process management (C++ `fork`/`exec`),
+    multithreading with semaphores, custom memory manager (CMake/C99),
+    FAT-style file system simulator (CMake/C++20)
 
-- **OTIS** - Graph Theory Visualization Tool
-  - Qt-based application for creating, manipulating, and analyzing graphs
-  - Features: interactive graph creation, graph algorithms (Eulerian cycles, tree identification, shortest path), visual feedback, multi-graph support
+- **OTIS** — Graph Theory Visualization Tool
+  - Qt/C++ (qmake) graph editor: Eulerian cycles, spanning-tree extraction,
+    all-paths and shortest-path queries, interactive canvas
 
-- **PBZ** - Academic Projects
-  - Three distinct projects:
-    1. Database Design Project (supplier-parts-projects schema in SQL)
-    2. Library Management System (Java/Maven with PostgreSQL stored procedures)
-    3. Ontology Development Project (OWL/RDF with SPARQL queries and web application)
+- **PBZ** — Three projects
+  1. Database design (supplier–parts–projects schema in SQL, `1/`)
+  2. Library management system — Micronaut 4 + Thymeleaf web app with
+     PostgreSQL stored procedures and Flyway migrations (`PBZ2/`)
+  3. Ontology development — OWL/RDF ontologies with SPARQL queries plus a
+     Java 17 Jena/Openllet console tool (`PBZ3/`)
 
-- **PPOIS** - Object-Oriented Programming in Software Systems
-  - Educational materials, lab works, and course projects including:
-    - Lecture materials on OOP concepts
-    - Laboratory works: Set implementation, Document management, Airport simulation, Graph implementation
-    - Course projects: Law Registry System (Java), Customer Processing System (JavaFX)
+- **PPOIS** — Object-Oriented Programming in Software Systems
+  - Ten lecture PDFs, four multi-file C++ labs (sets, document management,
+    airport simulation, graph with iterators; GoogleTest suites), Java/Maven
+    Law Registry System (`PPOIS1/`), JavaFX Customer Processing System
+    (`PPOIS2/`)
 
-- **SIMZIS** - Information Security Laboratory Works
-  - Laboratory works focusing on cryptography and information security:
-    - Password generator and brute force analysis
-    - Table transposition cipher
-    - Diffie-Hellman key exchange
-    - RSA cryptosystem with digital signatures
-    - Network firewall technology
-    - OpenSSL cryptographic library
-    - Network traffic analysis with Snort
+- **PZIIS** — Information Security
+  - Lab 3: code security analysis notes (`3/3.1.md`, `3/3.2.md`) and a
+    pure-JDK console app storing accounts with salted PBKDF2 hashes and
+    AES/GCM-encrypted card numbers (`3/app/`)
 
-- **StatOIV** - Statistical Analysis and Data Processing
-  - Python scripts for statistical analysis:
-    - Weather classification using multiple ML algorithms
-    - Weather clustering analysis
-    - Weather regression analysis
-    - Student habits and performance analysis
+- **SIMZIS** — Information Security Laboratory Works
+  - C++/Python crypto labs: password generator and brute-force analysis,
+    table transposition cipher, Diffie–Hellman key exchange, RSA with
+    digital signatures; docx reports on firewalls, OpenSSL and Snort
+
+- **StatOIV** — Statistical Analysis and Data Processing (СОИВ)
+  - Python scripts for weather classification/clustering/regression and
+    student-habits analysis, plus `test_task/` — a sales-data research
+    assignment (EDA, clustering, forecasting, Jupyter notebook deliverable)
+
+- **TIISPIS** — Technologies of Intelligent Processing in Information Systems
+  - OSTIS/SCs knowledge base for the "Science" domain with wit.ai/NIKA
+    classification export (`lab1/`), Graphviz semantic-network diagrams
+    (`PZ2`–`PZ4.graphviz`)
+
+- **TWIMS** — Probability Theory and Mathematical Statistics (ТВМС)
+  - Learning materials only: `лекции.pdf`, `практика.pdf`
+
+- **YAPIS** — Language Processors for Intelligent Systems
+  - The PicPro image-language (variant 19): ANTLR4 grammar, C# syntax and
+    semantic checkers (.NET 10), language spec, and positive/negative example
+    programs; lab 5 (compiler to .NET CIL) planned — see `YAPIS/README.md`
 
 ## Common Technologies
 
-Various projects utilize different technology stacks including:
-- Languages: Python, Java, C++, JavaFX
-- Frameworks/Libraries: PyQt6, spaCy, SQLAlchemy, NumPy, Pandas, Scikit-learn, OpenCV, PIL/Pillow, Qt, Maven, JUnit 5, Lombok
-- Databases: PostgreSQL, SQLAlchemy ORM
-- Web Technologies: OWL/RDF, SPARQL, Java web applications
-- Build Systems: Maven, Make/QMake
+- Languages: Python, Java, C++, C#, Bash, Prolog, SQL/SPARQL
+- Frameworks and libraries: PyQt6, Flask, Micronaut, JavaFX, Qt, spaCy,
+  SQLAlchemy, ANTLR4, NumPy, pandas, scikit-learn, OpenCV, Pillow, matplotlib
+- Databases and storage: PostgreSQL (pgvector), SQLite, MinIO, stored
+  procedures, Flyway
+- Build systems: Maven, CMake, QMake, .NET SDK, Docker Compose
+- Testing: GoogleTest (C++ labs), JUnit (Java labs)
 
 ## Running Projects
 
-Each directory contains its own README.md with specific instructions for building, running, and using the projects. Please refer to the individual README files in each directory for detailed setup and usage instructions.
+There is no repository-wide build or CI. Each project directory carries its
+own README with concrete build/run commands; start with
+`<project>/README.md`. Files `*.pdf`, `*.doc`, `*.docx` are stored via
+Git LFS — install `git-lfs` before cloning if you need them.
 
 ## Notes
 
-All projects are developed for educational purposes as part of BSUIR coursework. They demonstrate practical implementation of concepts taught in the respective courses.
+All projects are developed for educational purposes as part of BSUIR
+coursework. They demonstrate practical implementation of the subjects
+covered in the respective courses.

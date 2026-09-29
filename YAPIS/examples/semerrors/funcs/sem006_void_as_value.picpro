@@ -1,0 +1,8 @@
+// ОШИБКА SEM006: void-функция как значение.
+func void helper() {
+    print("hi")
+}
+
+func void main() {
+    int x = helper()
+}

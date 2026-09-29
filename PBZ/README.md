@@ -62,12 +62,17 @@ The database includes sample data for:
 
 ## PBZ2. Library Management System
 
-This project implements a library management system using Java and Maven, following object-oriented design principles.
+This project implements a library management system as a Micronaut 4 web
+application with Thymeleaf server-side views, PostgreSQL stored procedures
+and Flyway migrations.
 
 ### Contents
-- `pom.xml`: Maven project configuration
+- `pom.xml`: Maven project configuration (Micronaut, Flyway, Lombok)
 - `src/`: Source code directory
-- `db2.md`: Database design documentation
+- `src/main/resources/db/migration/`: Flyway migrations
+  (`V1__creation1.sql` schema, `V2__functions1.sql`/`V4__functionsNames1.sql`
+  stored procedures, `V3__example1.sql` sample data)
+- `src/main/resources/views/`: 8 Thymeleaf HTML views (MainMenu + CRUD pages)
 - `.idea/`: IntelliJ IDEA configuration
 - `.gitignore`: Git ignore rules
 
@@ -207,11 +212,12 @@ The project implements a generic CRUD repository pattern using PostgreSQL stored
    - `findAll()` - Loads all records from a reference table
 
 ### Technologies Used
-- Java
-- Maven
-- PostgreSQL
-- Stored Procedures for business logic
-- Dependency Injection (Jakarta Inject)
+- Java + Micronaut 4 (HTTP server, session, dependency injection)
+- Thymeleaf views
+- PostgreSQL + Stored Procedures for business logic
+- Flyway (automatic schema migration at startup)
+- HikariCP connection pool (via micronaut-jdbc-hikari)
+- Lombok, Jakarta Inject
 - JDBC for database access
 
 ---
@@ -225,16 +231,16 @@ This project involves creating and querying ontologies using semantic web techno
   - `EDAM.owl`: Base ontology (3.3MB)
   - `ontologiev3.owl`: Custom ontology
   - Various `.ttl` files: Turtle format ontologies
-- SPARQL queries: `quriesToMyOntolpgie.sparql`
+- SPARQL queries: `quriesToMyOntolpgie.sparql`, `quries` (additional query)
 - Ontology diagrams: 
   - `classHierarchy.png`
   - `graph.png`
 - Data files:
   - `123.ttl`, `ALLL.owx`, `ALLL.ttl`, `ModSci.ttl`: Ontology instances
   - `catalog-v001.xml`: XML catalog
-- `my-app/`: Web application for ontology visualization/interaction
-- `graph`: Empty directory (possibly for generated graphs)
-- `.zed/`: Zed editor configuration
+- `my-app/`: Java 17 console tool (Apache Jena + Openllet) for querying the
+  ontology — see "Setup Instructions" below
+- `graph`: empty placeholder file
 
 ### Ontology Features
 The ontology appears to model technical sciences disciplines with classes for:
@@ -276,19 +282,18 @@ The project includes SPARQL queries for:
 - Relational Database Design
 
 ### PBZ2
-- Java
-- Maven
-- PostgreSQL
-- Stored Procedures
-- Dependency Injection (Jakarta Inject)
-- JDBC
+- Java + Micronaut 4 (web)
+- Thymeleaf (views)
+- PostgreSQL + Stored Procedures
+- Flyway (migrations)
+- HikariCP, Lombok, Jakarta Inject, JDBC
 
 ### PBZ3
 - OWL/RDF
 - SPARQL
 - XML
 - Semantic Web Technologies
-- Possibly Java-based web application (my-app/)
+- Java 17 + Apache Jena/Openllet CLI (`my-app/`)
 
 ## Setup Instructions
 
@@ -299,13 +304,17 @@ Each project has its own setup requirements:
 2. Run queries from `queries.sql` as needed
 
 ### PBZ2
-1. Ensure Java JDK is installed
-2. Configure PostgreSQL database with the schema provided above
-3. Run `mvn clean install` to build
-4. Follow any specific instructions in source code
+1. Ensure JDK and PostgreSQL are installed
+2. Create an empty database `db2` — credentials are hardcoded in
+   `src/main/resources/application.yml`
+   (`jdbc:postgresql://localhost:5432/db2`, user `postgres`, password `password`)
+3. Build and run: `mvn clean install && mvn run`
+   — the schema and stored procedures are applied automatically by Flyway
+   at startup (manual alternative: `mvn flyway:migrate`)
 
 ### PBZ3
-1. Use ontology editor (Protégé, etc.) to view/modify `.owl` and `.ttl` files
-2. Load data into SPARQL endpoint for querying
-3. For web application: check `my-app/` directory for specific instructions
+1. Use an ontology editor (Protégé, etc.) to view/modify `.owl` and `.ttl` files
+2. Load data into a SPARQL endpoint for querying
+3. To query from code: `cd my-app && mvn compile exec:java`
+   (main class `com.example.OntologyQuery`)
 

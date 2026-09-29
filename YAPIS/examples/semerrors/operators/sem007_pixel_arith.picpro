@@ -1,0 +1,7 @@
+// ОШИБКИ SEM007: pixel в арифметике + % от image.
+func void main() {
+    pixel p = {x: 1, y: 2}
+    color c = p * 2
+    image src = load("a.jpg")
+    image m = src % 2
+}

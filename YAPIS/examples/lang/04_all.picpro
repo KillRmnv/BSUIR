@@ -1,0 +1,150 @@
+// 04_all: все конструкции языка PicPro в одном файле
+// Порядок в файле: подпрограммы (func) — только до main, затем func void main()
+
+// Глобальные переменные: видны во всех func
+string appName = "PicPro all-in-one"
+
+// Пользовательская func: параметры по значению, возврат через return
+// Имена пользовательских func уникальны (перегрузки нет)
+func color makeBrighter(color c, float k) {
+    // Арифметика color: * на float — масштаб яркости (поканально, clamp 0..255)
+    return c * k
+}
+
+// Пользовательский предикат для потока: color -> bool
+// В потоке вызывается как isWarm(color(R, G, B)) — контекстные R,G,B собираются в color
+func bool isWarm(color c) {
+    // Логика && + сравнения > <
+    return c.R > 150 && c.G > 100 && c.G < 200
+}
+
+func void main() {
+    // --- 1. Все типы и литералы color ---
+    int w = 800                  // int
+    float k = 1.5                // float
+    bool flag = true             // bool
+    string title = read()        // string + read() (ввод из stdin)
+    string label = "img_" + w + "_" + title  // + для string — конкатенация (int -> string неявно)
+    image src = load("photo.jpg")  // image + load(path)
+    image logo = load("watermark.png")
+    pixel p = {x: 10, y: 20}     // pixel — координаты {x, y}
+    color white = 255            // color, форма 1: серый (неявное int -> color)
+    color bg = (10, 20, 30)      // color, форма 2: кортеж (R, G, B)
+    color fg = {R: 255, G: 0, B: 0}  // color, форма 3: структура {R, G, B}
+    color warm = color(255, 200, 150)  // color, форма 4: явный конструктор color(R, G, B)
+
+    // --- 2. Операции: + - * / % == != > < && || ! [] . ---
+    color sample = src[p.x, p.y]  // [] — индексация img[x, y] -> color; . — доступ p.x, p.y
+    float lum = (sample.R + sample.G + sample.B) / 3  // . — доступ к каналам; скобки задают порядок
+    color mix = ((sample * k) + white - 5) / 2 % 256  // * / % над color, + - поканально
+    int total = (w * 2) % 1000   // % над int
+    bool ready = (w > 0) && (lum < 300) || !(total != 0) && flag  // сравнения + логика + отрицание !
+    float root = sqrt((lum * lum) + (w * w))  // sqrt() — квадратный корень
+    print("Start " + label)      // print() — вывод в консоль
+
+    // --- 3. if-else и switch-case (без скобок вокруг условия, тело в { }) ---
+    if ready {
+        print("ready")
+    } else {
+        print("not ready")
+    }
+    switch total {  // без проваливания, default — аналог else
+    case 0: { print("пусто") }
+    case 600: { print("стандарт") }
+    default: { print("total=" + total) }
+    }
+
+    // --- 4. Циклы for / while / until + break / continue ---
+    for int i = 0; i < 3; i = i + 1 {  // for <init>; <cond>; <step>
+        print("for " + i)
+    }
+    int j = 0
+    while j < 2 {  // while — предусловие
+        print("while " + j)
+        j = j + 1
+    }
+    int n = 0
+    until n == 2 {  // until — постусловие (крутится, пока условие ложно)
+        print("until " + n)
+        n = n + 1
+    }
+    for int q = 0; q < 5; q = q + 1 {
+        if q == 1 {
+            continue  // следующая итерация
+        }
+        if q == 3 {
+            break  // выход из цикла
+        }
+        print("q=" + q)
+    }
+
+    // --- 5. Методы трансформации (chainable) и арифметика image ---
+    // resize/rotate/crop/grayscale/blur/invert возвращают новый image, цепочки допустимы
+    image pre = src.resize(800, 600).rotate(90).crop(0, 0, 400, 300).grayscale()
+    image soft = pre.blur(2)     // Box Blur, ядро (2*radius+1)^2
+    image neg = soft.invert()    // негатив
+    image tinted = src * {R: 255, G: 200, B: 150}  // image OP color (нормализованно, ch1*ch2/255)
+    image lifted = soft + 20     // скаляр = серый color (+20 к каналам, clamp)
+    image diff = pre - soft      // image OP image — поэлементно, размеры должны совпасть
+
+    // --- 6. Императивный обход: чтение/запись img[x, y], вызов своей func ---
+    int sw = width(src)    // width() — ширина image
+    int sh = height(src)   // height() — высота image
+    for int x = 0; x < sw; x = x + 1 {
+        int y = 0
+        while y < sh {
+            color px = src[x, y]
+            if px.R > 200 {
+                src[x, y] = 255  // int 255 неявно -> color
+            } else {
+                src[x, y] = makeBrighter(px, 0.8)
+            }
+            y = y + 1
+        }
+    }
+
+    // --- 7. map с лямбдой: (color p) -> { return ... } ---
+    image mapped = neg.map((color p) -> {
+        return p * 1.2
+    })
+    save(mapped, "out_map.jpg")  // save(image, path) — свободная форма
+
+    // --- 8. Поток -> : предикаты, модификаторы, tap print, терминал count ---
+    // Поток = switch по пикселям; чтения — из snapshot, записи — в новый буфер
+    int warmCount = src -> (isWarm(color(R, G, B))) .count()  // count() — поток как выражение int
+    print("Тёплых пикселей: " + warmCount)
+    // Выражение над контекстом R,G,B,x,y — предикат без вызова
+    src -> ((R + G + B) / 3 < 50) .color(255) .save("remove_black.jpg")
+    // Встроенные предикаты isRed/isBright/isDark/isBlue/isContour + цепочка модификаторов
+    // .print() в цепочке — tap: печатает и пробрасывает пиксель дальше
+    src -> (isRed()) .print("red at " + x + "," + y) .invert() .blur(2) .brightness(1.2) ::save("chain_reds.jpg")
+
+    // --- 9. Мульти-ветвление : / : else / :: (эпилог один раз в конце) ---
+    // : — следующая ветка; () — безусловная (для всех); : else — только несовпавшие; :: — эпилог
+    // .pass() — оставить пиксель как есть; .vignette() — затемнение краёв; .sobel() — карта краёв
+    // .grayscale() — ч/б; .color(...) — замена цвета: (серый) / (R,G,B) / ({R,G,B})
+    src -> (isDark()) .color(0, 0, 255)
+       : (isBright()) .color(255, 0, 0)
+       : else .color(0, 255, 0)
+       ::save("coded.jpg")
+    // Отрицание ! + селективные blur/sobel (snapshot — "наплыва" нет)
+    src -> (!(isWarm(color(R, G, B)))) .blur(3) ::save("selective_blur.jpg")
+    src -> (!(isBright())) .sobel() ::save("edges_dark.jpg")
+    // Ветка .pass() + эпилог-модификатор ::vignette() ко всему буферу
+    src -> (isBright()) .invert()
+       : else .pass()
+       ::vignette().save("vignette.jpg")
+
+    // --- 10. Мульти-изображения: blend / subtract с лямбдой (color s, color o) ---
+    src -> () .blend(logo, (color s, color o) -> {
+        return (s * 0.85) + (o * 0.15)  // формула смешивания — вручную
+    }) ::save("blended.jpg")
+    src -> () .subtract(logo, (color a, color b) -> { return a - b }) ::save("difference.jpg")
+
+    // --- 11. Поиск с .break(): прерывает весь обход, эпилог пропускается ---
+    // ::print в эпилоге сработает, только если break ни разу не сработал (в эпилоге нет x,y,R,G,B)
+    src -> (isContour()) .print("Contour at " + x + "," + y) .break()
+       ::print("No contours")
+
+    print("Done")
+}
