@@ -37,24 +37,28 @@ def _get_nlp(lang='en'):
 
 
 # ── Constituency grammars (universal POS tags, from EYAZIS/4) ────────
+# Rules are applied in order: NP must come before ADJP so determiners and
+# adjectives stay inside the noun phrase ("The big dog" → NP(The big dog),
+# not NP(The) + ADJP(big) + NP(dog)); ADVP goes last so adverb sequences
+# are not swallowed by ADJP.
 EN_GRAMMAR = r"""
-    ADVP: {<ADV>+}
-    ADJP: {<ADV>*<ADJ>+}
     NP: {<DET|NUM|ADJ>*<NOUN|PROPN>+}
         {<PRON>}
+    ADJP: {<ADV>*<ADJ>+}
     PP: {<ADP><NP>}
     VP: {<AUX|VERB>+<PART>?<ADV>*<NP|PP|ADJP|ADVP>*}
     CLAUSE: {<NP><VP>}
+    ADVP: {<ADV>+}
 """
 
 FR_GRAMMAR = r"""
-    ADVP: {<ADV>+}
-    ADJP: {<ADV>*<ADJ>+}
     NP: {<DET|NUM|ADJ>*<NOUN|PROPN>+}
         {<PRON>}
+    ADJP: {<ADV>*<ADJ>+}
     PP: {<ADP><NP>}
     VP: {<AUX|VERB>+<PART>?<ADV>*<NP|PP|ADJP|ADVP>*}
     CLAUSE: {<NP><VP>}
+    ADVP: {<ADV>+}
 """
 
 _EN_PARSER = RegexpParser(EN_GRAMMAR)
@@ -89,9 +93,10 @@ def tree_to_constituency(tree) -> dict:
             "label": tree.label(),
             "children": [tree_to_constituency(c) for c in tree],
         }
-    # Leaf: (word, POS) tuple
-    if isinstance(tree, tuple) and len(tree) == 2:
-        word, tag = tree
+    # Leaf: (word, POS) — the syntactic transfer may append a token index,
+    # so accept tuples longer than two as well
+    if isinstance(tree, tuple) and len(tree) >= 2:
+        word, tag = tree[0], tree[1]
         return {"label": tag, "text": word, "is_leaf": True}
     return {"label": str(tree), "text": str(tree), "is_leaf": True}
 

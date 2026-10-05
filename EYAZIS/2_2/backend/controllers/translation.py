@@ -31,6 +31,15 @@ def api_translate_nmt():
     return jsonify(translate_text(text))
 
 
+@translate_bp.route("/api/translate-syntax", methods=["POST"])
+def api_translate_syntax():
+    """Rule-based translation that assembles a grammatical French sentence
+    from the constituency parse (no neural network involved)."""
+    data = request.get_json(force=True)
+    return jsonify(translation_service.translate_syntax(
+        text=data.get("text", "").strip()))
+
+
 @translate_bp.route("/api/translate/pos", methods=["POST"])
 def api_translate_pos():
     data = request.get_json(force=True)

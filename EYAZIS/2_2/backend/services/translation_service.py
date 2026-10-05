@@ -3,14 +3,27 @@ from translator.translation_engine import get_frequency_list as _get_frequency_l
 from translator.pos_tagger import tag_text, get_pos_description
 from translator.syntax_parser import parse_text
 from translator import dictionary
+from translator.sentence_builder import available as _syntax_available
+from translator.sentence_builder import translate_text as _translate_syntax
 from translator.dict_builder import build_all
-from services.errors import ValidationError
+from services.errors import ValidationError, ServiceError
 
 
 def translate(text: str) -> dict:
     if not text:
         raise ValidationError("text is required")
     return _translate_text(text)
+
+
+def translate_syntax(text: str) -> dict:
+    """Rule-based translation that builds a grammatical French sentence."""
+    if not text:
+        raise ValidationError("text is required")
+    if not _syntax_available():
+        raise ServiceError(
+            "Syntactic mode requires the spaCy English model "
+            "(en_core_web_sm) to be installed.")
+    return _translate_syntax(text)
 
 
 def pos_tag(text: str, lang: str = "en") -> dict:

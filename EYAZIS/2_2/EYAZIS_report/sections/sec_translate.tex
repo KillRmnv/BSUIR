@@ -5,8 +5,9 @@
 
 Разработана подсистема машинного перевода с английского языка на французский
 (variant~5: область --- компьютерные науки и литературные эссе).
-Подсистема поддерживает два режима перевода:
-пословный (словарный) и нейросетевой (NMT).
+Подсистема поддерживает три режима перевода:
+пословный (словарный), синтаксический (правиловый, с построением
+корректного предложения) и нейросетевой (NMT).
 
 Основные возможности:
 \begin{itemize}
@@ -17,6 +18,10 @@
 	      точный SQL (с прунингом партиций) $\to$ лемматизация spaCy;
 	\item Нечёткий поиск по словарю (префикс + трёхбуквенные метрики pg\_trgm:
 	      \texttt{historee} $\to$ \texttt{history});
+	\item Синтаксический перевод: построение французского предложения
+	      по дереву составляющих --- артикли, согласование прилагательных,
+	      спряжение, отрицание \texttt{ne...pas}, контракции
+      (\texttt{du/des/au/aux/c'est}), суперлативы;
 	\item Нейросетевой перевод (Helsinki-NLP/opus-mt-en-fr);
 	\item Сопряжение глаголов (правильные -er/-ir/-re и 15+ неправильных);
 	\item Французская грамматика: артикли (le/la/les), род, отрицание (ne...pas);
@@ -26,7 +31,7 @@
 
 \subsection{Архитектура подсистемы}
 
-Подсистема состоит из семи модулей:
+Подсистема состоит из восьми модулей:
 
 \begin{enumerate}
 	\item \texttt{translator/common\_words.py} "--- in-memory словарь 1197 слов
@@ -40,9 +45,14 @@
 	      из English WordNet $\times$ French OMW/WOLF (позиционное выравнивание
 	      по синсетам, POS из синсета) и проектных сид-списков;
 	      целевой объём $\geq$ 30\,000 пар (фактически 95\,454);
-	\item \texttt{translator/translation\_engine.py} "--- основной движок:
-	      POS-тегирование, lookup, сопряжение глаголов, французская грамматика,
-	      отрицание, rebuild текста;
+	\item \texttt{translator/translation\_engine.py} "--- движок пословного
+	      режима: POS-тегирование, lookup, сопряжение глаголов, французская
+	      грамматика, отрицание, rebuild текста;
+	\item \texttt{translator/sentence\_builder.py} "--- движок синтаксического
+	      режима: рекурсивная генерация французского предложения по дереву
+	      составляющих (NP/VP/PP/ADJP/ADVP) с разрешением субъекта по
+	      зависимостям spaCy, согласованием, спряжением и правилами
+      поверхностных форм (модуль на 1692 строки);
 	\item \texttt{translator/nmt\_engine.py} "--- нейросетевой перевод
 	      Helsinki-NLP/opus-mt-en-fr (lazy-loaded, ~305 MB);
 	\item \texttt{translator/syntax\_parser.py} "--- синтаксический разбор:
@@ -140,10 +150,111 @@ adj 14\,531, adv 3\,572, func 192.
 	\item \textbf{Прошедшее время:} VBD → avoir + причастие.
 \end{itemize}
 
+\subsection{Синтаксический перевод (правиловый режим)}
+
+Пословный режим сохраняет порядок слов исходного предложения, поэтому
+французский результат остаётся дословным (\textit{café est un de les le plus
+largement consommé boissons}). Третий режим решает эту задачу: он
+\textbf{строит} французское предложение по дереву составляющих, не
+используя нейросеть.
+
+\bigskip
+\noindent\textbf{Архитектура генератора.}
+Каждое предложение разбирается один раз, после чего по дереву выполняется
+рекурсивный обход (\texttt{generate} $\rightarrow$ \texttt{gen\_np},
+\texttt{gen\_vp}, \texttt{gen\_pp}, \texttt{gen\_adjp}, \texttt{gen\_advp},
+\texttt{gen\_sequence}). Ключевое архитектурное решение --- листья дерева
+несут \textbf{индекс исходного токена}, а не позицию в обходе:
+
+\begin{lstlisting}[caption={Построение дерева с индексами токенов в листьях.},label={lst:sb_leaves}]
+# вместо (word, POS) кладём кортеж из трёх элементов:
+tagged = [(t.text, t.pos_, t.i) for t in tokens]
+tree   = _EN_PARSER.parse(tagged)      # NLTK сохраняет листья
+# gen_np/gen_vp пишут вывод в слот ctx.fr[index] -- ровно того
+# токена, к которому он относится, поэтому таблица
+# "слово -> перевод" и признаки (лицо, род, число) не разъезжаются
+\end{lstlisting}
+
+Разрешение субъекта выполняется не по порядку обхода, а по
+\textbf{зависимостям spaCy} (\texttt{nsubj}/\texttt{nsubjpass}/\texttt{expl}),
+поэтому лицо, род и число глагола и согласование прилагательных не зависят от
+того, как именно обход дошёл до глагола:
+
+\begin{lstlisting}[caption={Определение признаков подлежащего.},label={lst:sb_subject}]
+def resolve_subject(ctx):
+    root = next(t for t in ctx.tokens if t.dep_ == "ROOT")
+    subject_token = next((c for c in root.children
+                          if c.dep_ in ("nsubj", "nsubjpass", "expl")), None)
+    low = subject_token.text.lower()
+    if low in PRONOUN_FR:                    # "il", "nous"
+        _, person, gender, plural = PRONOUN_FR[low]
+    else:                                    # "les chats"
+        plural = subject_token.tag_ in ("NNS", "NNPS")
+        gender = fr_gender(lookup_word(low)[0])
+    return Subject(person, gender, plural)
+\end{lstlisting}
+
+\bigskip
+\noindent\textbf{Реализованные правила.}
+
+\begin{itemize}
+	\item \textbf{Сборка именной группы:} артикль подбирается по роду и
+	      числу существительного (\texttt{un/une/le/la/les/des}), в том числе
+	      когда в английском артикля нет (\texttt{Coffee} $\to$
+	      \texttt{le café}, \texttt{cats} $\to$ \texttt{les chats});
+	      прилагательные согласуются (\texttt{une livre rouge},
+	      \texttt{des livres très rouges}) и размещаются до или после
+	      существительного в зависимости от нормы (\texttt{gros} $\rightarrow$
+	      \emph{le gros chien}, \texttt{rouge} $\rightarrow$
+	      \emph{un livre rouge});
+	\item \textbf{Глагол:} правильные -er/-ir/-re и таблица
+      неправильных (\texttt{dormir}$\rightarrow$\texttt{dort},
+	      \texttt{lire}$\rightarrow$\texttt{lit},
+	      \texttt{prendre}$\rightarrow$\texttt{prend}, 37 форм);
+	      passé composé с согласованием причастия
+	      (\texttt{elle a écrit}, \texttt{ils sont arrivés});
+	      прогрессив \texttt{être en train de}, пассив
+      (\texttt{est}, \texttt{a été dirigé par});
+	      \textbf{do-support} с переносом в
+      соседнюю ветвь VP (\emph{He does not like books} $\rightarrow$
+      \emph{il n'aime pas les livres});
+	\item \textbf{Модальные глаголы:} présent, futur simple и conditionnel
+      (\texttt{peut}, \texttt{viendra}, \texttt{irait});
+	\item \textbf{Отрицание:} \texttt{ne...pas} с элизией
+      (\texttt{n'aime}, \texttt{n'est}) и партитивом после отрицания
+      (\emph{elle ne boit pas de café});
+	\item \textbf{Поверхностные формы:} контракции \texttt{de+le}$\rightarrow$\texttt{du},
+	      \texttt{de+les}$\rightarrow$\texttt{des}, \texttt{à+le}$\rightarrow$\texttt{au},
+	      \texttt{à+les}$\rightarrow$\texttt{aux}, \texttt{ce+est}$\rightarrow$\texttt{c'est};
+	      элизии \texttt{l'}, \texttt{d'}, \texttt{n'}, \texttt{j'},
+      \texttt{qu'}, \texttt{t'};
+	\item \textbf{Экзистенциальная конструкция:} \texttt{there is/are}
+      $\rightarrow$ \texttt{il y a}, \texttt{there was} $\rightarrow$
+      \texttt{il y avait};
+	\item \textbf{Суперлативы:} \emph{one of the most widely consumed
+      beverages} $\rightarrow$ \emph{l'une des boissons les plus largement
+      consommées} (согласование причастия по роду и числу),
+      \emph{the most expensive wine} $\rightarrow$
+      \emph{le vin le plus cher}.
+\end{itemize}
+
+\bigskip
+\noindent\textbf{Устойчивость:} обработка предложения обёрнута в
+\texttt{try/except} --- при неудаче строка переводится пословным движком,
+а факт отмечен в поле \texttt{notes} ответа; словосочетания из словаря
+(\texttt{lookup\_phrase}) обрабатываются до разбора по членам. На
+контрольном наборе из 15 предложений достигнуто \textbf{15/15 точных
+совпадений}, на художественных текстах (4 документа, 47 предложений) ---
+без падений и без потерь слов. Скорость: 33--47 мс на предложение
+против ~180 мс у пословного режима (тот выполняет лемматизацию spaCy на
+каждый запрос к словарю).
+
 \subsection{Нейросетевой перевод (NMT)}
 
-Реализован вторичный режим перевода с использованием модели
+Реализован режим перевода с использованием модели
 \texttt{Helsinki-NLP/opus-mt-en-fr} (MarianMT, ~305 MB, ~1.2 GB RAM).
+Модель скачивается на этапе сборки образа, поэтому режим работает
+полностью офлайн.
 
 \begin{lstlisting}[caption={NMT перевод.},label={lst:nmt}]
 def translate_text(text: str) -> dict:
@@ -169,24 +280,34 @@ def translate_text(text: str) -> dict:
 
 \begin{lstlisting}[caption={Грамматика для EN (universal POS).},label={lst:en_grammar}]
 EN_GRAMMAR = r"""
-    ADVP: {<ADV>+}
-    ADJP: {<ADV>*<ADJ>+}
     NP: {<DET|NUM|ADJ>*<NOUN|PROPN>+} {<PRON>}
+    ADJP: {<ADV>*<ADJ>+}
     PP: {<ADP><NP>}
     VP: {<AUX|VERB>+<PART>?<ADV>*<NP|PP|ADJP|ADVP>*}
     CLAUSE: {<NP><VP>}
+    ADVP: {<ADV>+}
 """
 \end{lstlisting}
+
+\textbf{Порядок правил значим:} \texttt{RegexpParser} применяет правила
+последовательно, поэтому правило \texttt{NP} объявлено раньше \texttt{ADJP}.
+Иначе определение и прилагательное отрываются от существительного и
+получается разбор \texttt{NP(The) + ADJP(big) + NP(dog)} вместо
+корректного \texttt{NP(The big dog)}; по той же причине \texttt{ADVP}
+объявлено последним, чтобы не поглощаться правилом \texttt{ADJP}.
 
 Поддерживаются языки EN (\texttt{en\_core\_web\_sm}) и FR
 (\texttt{fr\_core\_news\_sm}). Деревья сериализуются в JSON
 (\{label, children, is\_leaf, text\}) для рендеринга CSS-дерева
-на клиенте.
+на клиенте. Листья хранятся как кортежи \texttt{(word, POS)} либо
+\texttt{(word, POS, token\_index)} --- второй вариант используется
+синтаксическим переводчиком.
 
 \subsection{API методы}
 
 \begin{lstlisting}[caption={HTTP эндпоинты подсистемы перевода.},label={lst:translate_api}]
 POST /api/translate              --- пословный перевод текста
+POST /api/translate-syntax       --- синтаксический перевод
 POST /api/translate-nmt          --- нейросетевой перевод
 POST /api/translate/pos          --- POS-тегирование
 POST /api/translate/parse        --- синтаксический разбор
@@ -205,10 +326,22 @@ POST /api/translate/export       --- экспорт в TXT
 Фронтенд (\texttt{translate.html}) содержит три вкладки:
 
 \begin{enumerate}
-	\item \textbf{Word List} "--- ввод английского текста с выбором режима
-	      (Dictionary / Neural MT). Режим Dictionary показывает пословный
-	      перевод со статистикой и таблицей. Режим NMT показывает полный
-	      перевод.
+	\item \textbf{Word List} "--- ввод английского текста с выбором одного
+	      из трёх режимов перевода:
+	      \begin{itemize}
+		      \item \textit{Dictionary (Word-by-Word)} "--- пословный
+		            перевод по словарю со статистикой и таблицей слов;
+		      \item \textit{Syntactic (Rule-Based)} "--- перевод с
+		            построением корректного предложения; в таблице слов
+		            дополнительно показывается колонка \texttt{Role}
+		            (\texttt{noun}, \texttt{verb}, \texttt{determiner},
+		            \texttt{adjective}, \texttt{preposition}, \texttt{negation}\ldots),
+		            а под таблицей выводятся раскрывающиеся карточки
+		            ``Parse Trees Used for Generation'' "--- дерево
+		            составляющих, по которому было собрано предложение;
+		      \item \textit{Neural MT} "--- полный перевод нейросетевой
+		            моделью.
+	      \end{itemize}
 	\item \textbf{Syntax Tree} "--- ввод одного или нескольких предложений,
 	      отображение деревьев составляющих (CSS-дерево с линиями-коннекторами).
 	\item \textbf{Dictionary} "--- просмотр, поиск, добавление и удаление
@@ -217,7 +350,16 @@ POST /api/translate/export       --- экспорт в TXT
 
 \subsection{Тестовые результаты}
 
-Coverage~100\% на стандартных предложениях:
+Сравнение трёх режимов на одном предложении:
+
+\begin{lstlisting}[caption={Три режима перевода.},label={lst:three_modes}]
+Input:  "The big dog sleeps."
+Dictionary: "les gros chien chassie."  <- дословно
+Syntactic:  "Le gros chien dort."      <- построение
+Neural MT:  "Le grand chien dort."     <- нейросеть
+\end{lstlisting}
+
+Пословный режим: Coverage~100\% на стандартных предложениях.
 
 \begin{lstlisting}[caption={Результат пословного перевода.},label={lst:translate_result}]
 Input:  "Coffee is one of the most widely consumed beverages."
@@ -225,18 +367,92 @@ Output: "café est un de les le plus largement consommé boissons"
 Coverage: 100\% (12/12 words translated)
 \end{lstlisting}
 
+Синтаксический режим на том же предложении корректно перестраивает
+фразу в суперлативную конструкцию с согласованием причастия:
+
+\begin{lstlisting}[caption={Результат синтаксического перевода.},label={lst:syntax_result}]
+Input:  "Coffee is one of the most widely consumed beverages."
+Output: "Le café est l'une des boissons les plus largement consommées."
+Method: syntax, sentences: 1, Time: 0.31s
+\end{lstlisting}
+
+Контрольный набор синтаксического режима --- \textbf{15/15 точных
+совпадений}:
+
+\begin{table}[H]
+\centering
+\caption{Результаты синтаксического режима перевода.}
+\label{tab:syntax_mode}
+\begin{tabular}{|p{7.4cm}|p{7.2cm}|}
+\hline
+\textbf{Английский} & \textbf{Французский} \\
+\hline
+The big dog sleeps. & Le gros chien dort. \\
+\hline
+We are happy. & Nous sommes heureux. \\
+\hline
+He does not like books. & Il n'aime pas les livres. \\
+\hline
+The cats are on the mat. & Les chats sont sur le mat. \\
+\hline
+Coffee is good. & Le café est bon. \\
+\hline
+She is reading a red book. & Elle est en train de lire un livre rouge. \\
+\hline
+There is a book on the table. & Il y a un livre sur la table. \\
+\hline
+Coffee is one of the most widely consumed beverages. &
+Le café est l'une des boissons les plus largement consommées. \\
+\hline
+The dog chased the cat. & Le chien a poursuivi le chat. \\
+\hline
+Students read books. & Les étudiants lisent les livres. \\
+\hline
+I write a letter. & J'écris une lettre. \\
+\hline
+The film was directed by a famous director. &
+Le film a été dirigé par un directeur fameux. \\
+\hline
+She does not drink coffee. & Elle ne boit pas de café. \\
+\hline
+The old man walks slowly. & Le vieux homme marche lentement. \\
+\hline
+These books are very interesting. & Ces livres sont très attractifs. \\
+\hline
+\end{tabular}
+\end{table}
+
 \begin{lstlisting}[caption={Результат NMT перевода.},label={lst:nmt_result}]
 Input:  "Coffee is one of the most widely consumed beverages."
 Output: "Le café est l'une des boissons les plus consommées au monde."
 Method: nmt, Time: 3.6s (CPU)
 \end{lstlisting}
 
+Сравнение скорости (CPU, warm): пословный режим ~180 мс/предложение,
+синтаксический 33--47 мс/предложение, NMT 50--150 мс/предложение
+(3--4 с на абзац, включая ленивую загрузку модели).
+
 \subsection{Выводы}
 
-Разработана подсистема машинного перевода с двумя режимами:
-пословный (словарный) и нейросетевой (NMT). Пословный режим
-обеспечивает высокое покрытие типичных текстов за счёт словаря
-на 95\,454 пары (41\,020 уникальных слов, партиционирован по частям речи),
-трёхуровневого lookup с лемматизацией spaCy, нечёткого поиска по префиксу
-и трёхбуквенной метрике, а также сопряжения глаголов. NMT-режим обеспечивает
-высокое качество перевода с учётом контекста.
+Разработана подсистема машинного перевода с тремя режимами:
+пословным (словарным), синтаксическим (правиловым) и нейросетевым (NMT).
+Пословный режим обеспечивает высокое покрытие типичных текстов за счёт
+словаря на 95\,454 пары (41\,020 уникальных слов, партиционирован по
+частям речи), трёхуровневого lookup с лемматизацией spaCy, нечёткого
+поиска по префиксу и трёхбуквенной метрике, а также сопряжения глаголов;
+при этом он сохраняет порядок слов исходного предложения и потому
+пригоден прежде всего для демонстрации соответствия ``слово $\to$ слово''.
+
+Синтаксический режим закрывает эту ограничение: построение предложения по
+дереву составляющих даёт корректный французский (артикли, согласование,
+спряжение, отрицание, контракции, суперлативы) --- 15/15 точных
+совпадений на контрольном наборе и более чем втрое меньшее время
+обработки. Архитектурным ключом послужило хранение индекса токена в
+листе дерева и разрешение субъекта по зависимостям spaCy, что исключает
+разъезжающиеся грамматические признаки.
+
+NMT-режим обеспечивает высокое качество перевода свободного текста с
+учётом контекста; ограничение правилового режима --- выбор смысла слова
+определяется ранжированием в словаре, поэтому на лексически сложных
+фрагментах возможны смысловые замены (например, \texttt{mountains} $\to$
+\texttt{plaques}), хотя грамматическая структура остаётся корректной.

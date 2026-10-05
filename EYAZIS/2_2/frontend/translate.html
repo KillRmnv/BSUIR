@@ -26,7 +26,7 @@
     <main class="container">
         <div class="search-hero">
             <h1>Machine Translation</h1>
-            <p class="subtitle">English → French word-by-word translation with POS tagging and syntax parsing</p>
+            <p class="subtitle">English → French translation: word-by-word dictionary, rule-based syntactic transfer and neural MT</p>
         </div>
 
         <div class="tab-bar" style="margin-bottom:1.5rem;">
@@ -42,9 +42,11 @@
                     <h3>Input</h3>
                     <div class="form-group">
                         <label>Translation Mode</label>
-                        <div style="display:flex; gap:8px; margin-top:4px;">
+                        <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap;">
                             <button class="btn btn-secondary mode-btn active" data-mode="dict"
                                     onclick="setMode('dict')">Dictionary (Word-by-Word)</button>
+                            <button class="btn btn-secondary mode-btn" data-mode="syntax"
+                                    onclick="setMode('syntax')">Syntactic (Rule-Based)</button>
                             <button class="btn btn-secondary mode-btn" data-mode="nmt"
                                     onclick="setMode('nmt')">Neural MT (Full Text)</button>
                         </div>
@@ -76,11 +78,14 @@
                                 <th style="padding:8px 6px;">English</th>
                                 <th style="padding:8px 6px;">French</th>
                                 <th style="padding:8px 6px;">POS</th>
+                                <th id="tlRoleHead" style="padding:8px 6px; display:none;">Role</th>
                                 <th style="padding:8px 6px;">Status</th>
                             </tr>
                         </thead>
                         <tbody id="tlBody"></tbody>
                     </table>
+
+                    <div id="tlTrees" style="display:none;"></div>
                 </div>
             </div>
         </div>

@@ -1,6 +1,12 @@
 const API = '';
 let currentMode = 'dict';
 
+const MODE_ENDPOINTS = {
+    dict: API + '/api/translate',
+    syntax: API + '/api/translate-syntax',
+    nmt: API + '/api/translate-nmt',
+};
+
 // --- Tab switching ---
 document.querySelectorAll('.tab').forEach(tab => {
     tab.addEventListener('click', () => {
@@ -31,7 +37,7 @@ document.getElementById('tlBtn').addEventListener('click', async () => {
     btn.disabled = true;
 
     try {
-        const url = currentMode === 'nmt' ? API + '/api/translate-nmt' : API + '/api/translate';
+        const url = MODE_ENDPOINTS[currentMode] || MODE_ENDPOINTS.dict;
         const res = await fetch(url, {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
@@ -43,14 +49,21 @@ document.getElementById('tlBtn').addEventListener('click', async () => {
         document.getElementById('tlResults').style.display = '';
         document.getElementById('tlTranslated').innerHTML = '<strong>French:</strong> ' + escapeHtml(data.translated_text);
 
-        if (currentMode === 'dict') {
+        const roleHead = document.getElementById('tlRoleHead');
+        const trees = document.getElementById('tlTrees');
+        trees.style.display = 'none';
+        trees.innerHTML = '';
+        roleHead.style.display = currentMode === 'syntax' ? '' : 'none';
+
+        if (currentMode === 'dict' || currentMode === 'syntax') {
             document.getElementById('tlStats').style.display = '';
             document.getElementById('tlWordCount').textContent = data.stats.total_words;
             document.getElementById('tlTranslatedCount').textContent = data.stats.translated;
             document.getElementById('tlCoverage').textContent = data.stats.coverage + '%';
             document.getElementById('tlTable').style.display = '';
             renderSummary(data);
-            renderDictTable(data.words);
+            renderDictTable(data.words, currentMode === 'syntax');
+            if (currentMode === 'syntax') renderSyntaxTrees(data.sentences, trees);
         } else {
             document.getElementById('tlStats').style.display = '';
             document.getElementById('tlWordCount').textContent = data.word_count;
@@ -70,20 +83,71 @@ document.getElementById('tlBtn').addEventListener('click', async () => {
     }
 });
 
-function renderDictTable(words) {
+function renderDictTable(words, showRole) {
     const tbody = document.getElementById('tlBody');
     tbody.innerHTML = '';
     words.forEach((w, i) => {
         const tr = document.createElement('tr');
         tr.style.borderBottom = '1px solid var(--border)';
+        const roleCell = showRole
+            ? `<td style="padding:6px; font-size:0.85rem; color:var(--text-secondary);">${escapeHtml(w.role || '—')}</td>`
+            : '';
         tr.innerHTML = `
             <td style="padding:6px;">${i + 1}</td>
             <td style="padding:6px; font-weight:500;">${escapeHtml(w.en)}</td>
             <td style="padding:6px; color:var(--primary);">${escapeHtml(w.fr)}</td>
             <td style="padding:6px; font-size:0.85rem;">${escapeHtml(w.pos_en)} <span style="color:var(--text-secondary);">(${escapeHtml(w.pos_en_desc)})</span></td>
+            ${roleCell}
             <td style="padding:6px;">${w.translated ? '<span style="color:var(--success);">&#10004;</span>' : '<span style="color:var(--text-secondary);">&#8212;</span>'}</td>
         `;
         tbody.appendChild(tr);
+    });
+}
+
+// ==================== SYNTAXIC MODE: PARSE TREES ====================
+
+function renderSyntaxTrees(sentences, container) {
+    if (!sentences || sentences.length === 0) return;
+    container.style.display = '';
+    container.innerHTML = '<h3 style="margin-top:1.5rem;">Parse Trees Used for Generation</h3>';
+
+    sentences.forEach((s, i) => {
+        const card = document.createElement('div');
+        card.style.cssText = 'border:1px solid var(--border); border-radius:8px; overflow:hidden; margin-bottom:1rem;';
+
+        const header = document.createElement('button');
+        header.style.cssText = 'width:100%; padding:1rem; background:rgba(255,255,255,0.04); border:none; display:flex; align-items:center; gap:12px; cursor:pointer; text-align:left; color:var(--text); font-size:0.95rem;';
+        const notes = (s.notes && s.notes.length)
+            ? ` <span style="color:var(--warning, #d99a2b); font-size:0.8rem;">[${escapeHtml(s.notes.join(', '))}]</span>`
+            : '';
+        header.innerHTML = `
+            <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                <span style="color:var(--text-secondary);">Sentence ${i + 1}:</span> ${escapeHtml(s.sentence)}
+                <br><span style="color:var(--primary);">${escapeHtml(s.target)}</span>${notes}
+            </span>
+            <span style="color:var(--text-secondary); font-size:0.8rem;">tree ▾</span>`;
+
+        const body = document.createElement('div');
+        body.style.cssText = 'display:none; padding:1.5rem;';
+
+        if (s.constituency_tree) {
+            const scrollWrap = document.createElement('div');
+            scrollWrap.className = 'constituency-tree-scroll';
+            renderConstituencyTree(s.constituency_tree, scrollWrap);
+            body.appendChild(scrollWrap);
+        } else {
+            body.innerHTML = '<p style="color:var(--text-secondary);">No tree for this sentence.</p>';
+        }
+
+        let expanded = false;
+        header.addEventListener('click', () => {
+            expanded = !expanded;
+            body.style.display = expanded ? '' : 'none';
+        });
+
+        card.appendChild(header);
+        card.appendChild(body);
+        container.appendChild(card);
     });
 }
 
