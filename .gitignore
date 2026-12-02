@@ -189,6 +189,9 @@ dmypy.json
 .ipynb_checkpoints
 *.ipynb
 !README.ipynb
+!IAD/*.ipynb
+!StatOIV/lab2statoiv.ipynb
+!StatOIV/test_task/research.ipynb
 
 # Environment variables
 .env
